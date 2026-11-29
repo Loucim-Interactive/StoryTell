@@ -27,12 +27,14 @@ public sealed class KitchenPotTests
     private IEnumerator VerifyPotInPlay()
     {
         var meal=One<CampMeal>();var routine=One<CampRoutine>();var table=Object.FindObjectsByType<MeshRenderer>().Single(r=>r.name=="Mesa de cocina");Assert.That(table.enabled,Is.True);Assert.That(Vector3.Distance(table.transform.position,new Vector3(83.7f,27.800615f,253.5f)),Is.LessThan(.03f));
-        var pot=GameObject.Find("Olla de cocina - modelo de diseño");Assert.That(pot,Is.Not.Null);var model=pot.GetComponentsInChildren<MeshFilter>().Single();var bounds=model.sharedMesh.bounds;float radius=bounds.extents.z;var center=new Vector3(bounds.max.x-radius,0,bounds.center.z);float diameter=model.transform.TransformVector(Vector3.forward*radius*2).magnitude;Assert.That(diameter,Is.EqualTo(.65f).Within(.015f));
+        var pot=GameObject.Find("Olla de cocina - modelo de diseño");Assert.That(pot,Is.Not.Null);var model=pot.GetComponentsInChildren<MeshFilter>().Single(filter=>!filter.transform.IsChildOf(meal.transform));var bounds=model.sharedMesh.bounds;float radius=bounds.extents.z;var center=new Vector3(bounds.max.x-radius,0,bounds.center.z);float diameter=model.transform.TransformVector(Vector3.forward*radius*2).magnitude;Assert.That(diameter,Is.EqualTo(.65f).Within(.015f));
+        Assert.That(table.transform.parent.name,Is.EqualTo("Estación de cocina - mesa y olla"));
+        Assert.That(meal.transform.IsChildOf(pot.transform),Is.True,"The eating interaction must follow the pot, not the table surface");
         var solid=pot.GetComponentInChildren<MeshCollider>();
         var oldVisual=meal.GetComponent<MeshRenderer>();
         var trigger=meal.GetComponent<BoxCollider>();
         File.WriteAllText("Library/KitchenPot-target-debug.txt","Pot colliders="+string.Join(",",pot.GetComponentsInChildren<Collider>().Select(c=>c.GetType().Name))+"\nMeal components="+string.Join(",",meal.GetComponents<Component>().Select(c=>c.GetType().Name))+"\nMeal position="+meal.transform.position);
-        Assert.That(pot.GetComponentsInChildren<MeshRenderer>().Length,Is.EqualTo(1));
+        Assert.That(pot.GetComponentsInChildren<MeshRenderer>().Count(renderer=>!renderer.transform.IsChildOf(meal.transform)),Is.EqualTo(1));
         Assert.That(solid,Is.Not.Null,"Designer pot needs its solid mesh collider");
         Assert.That(solid.isTrigger,Is.False);
         Assert.That(oldVisual,Is.Not.Null,"Preserve the former meal visual reference");

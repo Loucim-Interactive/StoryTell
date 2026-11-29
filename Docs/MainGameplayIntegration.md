@@ -14,7 +14,7 @@ Detalle editorial previo del recurso: la imagen de la carta dice «Querido Marco
 
 ## Carta y mapa
 
-L permite reconstruir la carta cuando se recogieron las cuatro partes. Se arrastran con clic izquierdo y giran con R o clic derecho. E/Esc cierran y conservan las piezas ya encajadas durante la sesión. El armado es opcional: main sigue permitiendo entregar los cuatro fragmentos directamente. Después de armarla, L permite consultar la carta completa. No se añade guardado entre sesiones.
+L permite reconstruir la carta cuando se recogieron las cuatro partes. Se arrastran con clic izquierdo y giran con R o clic derecho. E/Esc cierran y conservan las piezas ya encajadas durante la sesión. Nota histórica: en esta integración inicial el armado era opcional. En `MainExperiencePolish` el recorrido vigente exige reconstruir, abrir y leer la carta antes de devolverla; el progreso también se conserva mediante los checkpoints actuales.
 
 El mapa opcional está junto al equipamiento, en `MainGameplay_AdditionalFeatures/Mapa_Consulta_Main`, alrededor de X:90.1, Y:29.18, Z:260.6. Se recoge con E y se abre/guarda con M. Mantiene tamaño físico compacto, posición del jugador y cuatro referencias: equipamiento/Diego, Mateo, puesto avanzado y frente. No aumenta los tres objetos obligatorios de la misión de main.
 
