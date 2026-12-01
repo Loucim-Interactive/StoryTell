@@ -18,7 +18,10 @@ namespace StoryTell.MainIntegration
   {
    if(session.Mode!=UiMode.None||Array.IndexOf(actors,actor)<0)return;
    var driver=actor.GetComponentInChildren<NPCAnimatorScript>();if(!driver||driver.IsAnimationLocked)return;
-   Release();active=driver;active.LockAnimation(NPCAnimatorScript.AnimationState.Talking);until=Time.time+4;
+   Release();
+   active=driver;
+   active.LockAnimation(NPCAnimatorScript.AnimationState.Talking);
+   until=Time.time+4;
   }
   private void Update(){if(active&&(Time.time>=until||session.Mode!=UiMode.None||!ambient.IsShowing))Release();}
   private void Release(){if(active)active.UnlockAnimation();active=null;}

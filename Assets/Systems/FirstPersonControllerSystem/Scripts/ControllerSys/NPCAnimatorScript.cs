@@ -65,6 +65,7 @@ namespace Systems.FirstPersonControllerSystem.Scripts.ControllerSys
 
         private void OnEnable()
         {
+            SetGrounded(true);
             if (!animator) animator = GetComponentInChildren<Animator>(true);
             if (!speaker) speaker = GetComponentInParent<SpeakerScript>();
             if (!movementRoot) movementRoot = transform;
