@@ -36,6 +36,7 @@ namespace Systems.InspectionSystem.Scripts
         private Camera documentCamera;
         private float documentExtent;
         private InputAction inspectZoom;
+        private InputAction nativeRotate, nativeMouseClick, nativeMovement, nativeClose;
         private float magnification=1;
         private Vector3 inspectionCenter;
         public float Magnification=>magnification;
@@ -119,7 +120,8 @@ namespace Systems.InspectionSystem.Scripts
         private void CloseStarted(InputAction.CallbackContext _) { if (_isInspecting && Time.unscaledTime - startedAt > 0.2f) StopInspect(); }
         private void OnEnable()
         {
-            inspectZoom??=new InputAction("InspectZoom",InputActionType.Value,"<Mouse>/scroll/y");inspectZoom.Enable();
+            CreateNativeActions();
+            inspectZoom.Enable(); nativeRotate.Enable(); nativeMouseClick.Enable(); nativeMovement.Enable(); nativeClose.Enable();
             GameEventBus.Subscribe<GameObject>(GameplayEvents.StartInspection, StartInspect);
             if (inspectAction?.action != null) inspectAction.action.started += CloseStarted;
             var actions = Actions(); ownedActions = new bool[actions.Length];
@@ -128,7 +130,7 @@ namespace Systems.InspectionSystem.Scripts
         }
         private void OnDisable()
         {
-            inspectZoom?.Disable();
+            inspectZoom?.Disable(); nativeRotate?.Disable(); nativeMouseClick?.Disable(); nativeMovement?.Disable(); nativeClose?.Disable();
             StopInspect();
             GameEventBus.Unsubscribe<GameObject>(GameplayEvents.StartInspection, StartInspect);
             if (inspectAction?.action != null) inspectAction.action.started -= CloseStarted;
@@ -136,24 +138,55 @@ namespace Systems.InspectionSystem.Scripts
             for (int i = 0; i < actions.Length; i++) if (ownedActions != null && ownedActions[i] && actions[i]?.action != null) actions[i].action.Disable();
         }
         private InputActionReference[] Actions() => new[] { inspectAction, rotateDelta, mouseClick, movementAction };
-        private void OnDestroy()=>inspectZoom?.Dispose();
+        private void CreateNativeActions()
+        {
+            if (inspectZoom != null) return;
+            // These private actions keep inspection usable in a player build even if the
+            // serialized gameplay action map is disabled while normal controls are locked.
+            inspectZoom = new InputAction("InspectZoom", InputActionType.Value, "<Mouse>/scroll/y");
+            nativeRotate = new InputAction("InspectRotate", InputActionType.PassThrough, "<Pointer>/delta");
+            nativeMouseClick = new InputAction("InspectClick", InputActionType.Button, "<Mouse>/leftButton");
+            nativeMovement = new InputAction("InspectMove", InputActionType.Value);
+            nativeMovement.AddCompositeBinding("2DVector")
+                .With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s")
+                .With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+            nativeMovement.AddCompositeBinding("2DVector")
+                .With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow")
+                .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
+            nativeClose = new InputAction("InspectClose", InputActionType.Button);
+            nativeClose.AddBinding("<Keyboard>/e");
+            nativeClose.AddBinding("<Keyboard>/escape");
+        }
+        private void OnDestroy()
+        {
+            inspectZoom?.Dispose(); nativeRotate?.Dispose(); nativeMouseClick?.Dispose(); nativeMovement?.Dispose(); nativeClose?.Dispose();
+        }
         public void AdjustMagnification(float steps){if(_isInspecting&&!document)magnification=Mathf.Clamp(magnification+steps*.12f,.7f,1.6f);}
+        private static Vector2 ReadVector(InputActionReference configured, InputAction fallback)
+        {
+            Vector2 value = configured?.action != null && configured.action.enabled ? configured.action.ReadValue<Vector2>() : Vector2.zero;
+            return value.sqrMagnitude > 0.000001f ? value : fallback?.ReadValue<Vector2>() ?? Vector2.zero;
+        }
+        private static bool IsPressed(InputActionReference configured, InputAction fallback) =>
+            (configured?.action != null && configured.action.enabled && configured.action.IsPressed()) || (fallback?.IsPressed() ?? false);
         private void Update()
         {
             if (!_isInspecting) return;
             GameObject inspected = _target;
             if (!_target) { StopInspect(); return; }
             float wheel=inspectZoom?.ReadValue<float>()??0;if(Mathf.Abs(wheel)>.01f)AdjustMagnification(Mathf.Sign(wheel));
-            if (Time.unscaledTime - startedAt > 0.2f && (inspectAction?.action?.WasPressedThisFrame() ?? false)) { StopInspect(); return; }
-            Vector2 movement = movementAction?.action?.ReadValue<Vector2>() ?? Vector2.zero;
+            if (Time.unscaledTime - startedAt > 0.2f && ((inspectAction?.action?.enabled == true && inspectAction.action.WasPressedThisFrame()) || (nativeClose?.WasPressedThisFrame() ?? false))) { StopInspect(); return; }
+            Vector2 movement = ReadVector(movementAction, nativeMovement);
             float limit = Mathf.Min(maxLateralOffset, 0.14f);
             _lateralOffset = Vector2.ClampMagnitude(_lateralOffset + movement * (moveSpeed * Time.deltaTime), limit);
             _currentPos = FitDocument(holdPosition + new Vector3(_lateralOffset.x, _lateralOffset.y, 0));
             inspectAnchor.localPosition = Vector3.Lerp(inspectAnchor.localPosition, _currentPos, Time.deltaTime * smoothing);
             CenterInspectedObject();
-            if (needsMouseClick && !(mouseClick?.action?.IsPressed() ?? false)) return;
-            Vector2 delta = rotateDelta?.action?.ReadValue<Vector2>() ?? Vector2.zero;
-            float speed = rotateSpeed * Time.deltaTime;
+            if (needsMouseClick && !IsPressed(mouseClick, nativeMouseClick)) return;
+            Vector2 delta = ReadVector(rotateDelta, nativeRotate);
+            // Pointer delta is already accumulated per frame. Applying deltaTime here made
+            // rotation much slower in high-frame-rate standalone builds than in the Editor.
+            float speed = rotateSpeed / 60f;
             _currentRot = Quaternion.AngleAxis(-delta.x * speed, Vector3.up) * Quaternion.AngleAxis(delta.y * speed, Vector3.right) * _currentRot;
             _target.transform.localRotation = Quaternion.Lerp(_target.transform.localRotation, _currentRot, Time.deltaTime * smoothing);
             CenterInspectedObject();

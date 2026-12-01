@@ -25,6 +25,7 @@ using TMPro;
 public sealed class PlaytestFeedbackTests
 {
  private Mouse addedMouse;
+ private Keyboard addedKeyboard;
  private InputSettings originalInputSettings, testInputSettings;
  static T One<T>()where T:Object=>Object.FindAnyObjectByType<T>();
  [UnityTest]public IEnumerator HearingDiegosMealInstructionThenLeavingDoesNotBlockEating()
@@ -45,8 +46,10 @@ public sealed class PlaytestFeedbackTests
  {
   EditorSceneManager.OpenScene("Assets/Scenes/Level1.unity");yield return new EnterPlayMode();yield return null;yield return null;
   var equipment=One<EquipmentManager>();equipment.StartMission();var prop=Object.FindObjectsByType<EquipmentInteractableScript>().First(i=>i.name=="Casco");var inspection=One<InspectionScript>();inspection.StartInspect(prop.gameObject);for(int i=0;i<5;i++)yield return null;var before=prop.transform.rotation;
+  // Standalone-safe path: inspection must not rely on the serialized gameplay action map.
+  inspection.rotateDelta=null;inspection.mouseClick=null;inspection.movementAction=null;
   originalInputSettings=InputSystem.settings;testInputSettings=Object.Instantiate(originalInputSettings);testInputSettings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;testInputSettings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;InputSystem.settings=testInputSettings;
-  var mouse=Mouse.current;if(mouse==null)mouse=addedMouse=InputSystem.AddDevice<Mouse>();for(int i=0;i<5;i++){InputSystem.QueueStateEvent(mouse,new MouseState{buttons=1,delta=new Vector2(35,15)});yield return null;}Assert.That(Quaternion.Angle(before,prop.transform.rotation),Is.GreaterThan(1));InputSystem.QueueStateEvent(mouse,new MouseState());yield return null;
+  var mouse=Mouse.current;if(mouse==null)mouse=addedMouse=InputSystem.AddDevice<Mouse>();var keyboard=Keyboard.current;if(keyboard==null)keyboard=addedKeyboard=InputSystem.AddDevice<Keyboard>();float beforeZoom=inspection.Magnification;var beforeMove=inspection.inspectAnchor.localPosition;for(int i=0;i<5;i++){InputSystem.QueueStateEvent(mouse,new MouseState{buttons=1,delta=new Vector2(35,15),scroll=new Vector2(0,120)});InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.W));yield return null;}Assert.That(Quaternion.Angle(before,prop.transform.rotation),Is.GreaterThan(1));Assert.That(inspection.Magnification,Is.GreaterThan(beforeZoom));Assert.That(Vector3.Distance(beforeMove,inspection.inspectAnchor.localPosition),Is.GreaterThan(.001f));InputSystem.QueueStateEvent(mouse,new MouseState());InputSystem.QueueStateEvent(keyboard,new KeyboardState());yield return null;
   var help=(TMP_Text)new SerializedObject(One<InspectionControls>()).FindProperty("label").objectReferenceValue;Assert.That(help.text,Does.Contain("Mantené"));Assert.That(help.gameObject.activeInHierarchy,Is.True);inspection.StopInspect();yield return null;yield return new ExitPlayMode();
  }
  [UnityTest]public IEnumerator MapFitsAndDestinationLeadersStayAttachedAtSeveralAspectRatios()
@@ -75,6 +78,6 @@ public sealed class PlaytestFeedbackTests
   }
   finally{foreach(var layer in layers)layer.Key.layer=layer.Value;stack.Remove(ui);camera.cullingMask=oldMask;camera.targetTexture=oldTarget;camera.aspect=oldAspect;canvas.renderMode=oldMode;canvas.worldCamera=oldCamera;canvas.planeDistance=oldPlane;RenderTexture.active=active;rt.Release();Object.Destroy(rt);Object.Destroy(go);}
  }
- [UnityTearDown]public IEnumerator Cleanup(){Time.timeScale=1;AudioListener.pause=false;if(addedMouse!=null){InputSystem.RemoveDevice(addedMouse);addedMouse=null;}if(originalInputSettings!=null){InputSystem.settings=originalInputSettings;originalInputSettings=null;}if(testInputSettings!=null){Object.Destroy(testInputSettings);testInputSettings=null;}if(Application.isPlaying)yield return new ExitPlayMode();}
+ [UnityTearDown]public IEnumerator Cleanup(){Time.timeScale=1;AudioListener.pause=false;if(addedMouse!=null){InputSystem.RemoveDevice(addedMouse);addedMouse=null;}if(addedKeyboard!=null){InputSystem.RemoveDevice(addedKeyboard);addedKeyboard=null;}if(originalInputSettings!=null){InputSystem.settings=originalInputSettings;originalInputSettings=null;}if(testInputSettings!=null){Object.Destroy(testInputSettings);testInputSettings=null;}if(Application.isPlaying)yield return new ExitPlayMode();}
 }
 #endif

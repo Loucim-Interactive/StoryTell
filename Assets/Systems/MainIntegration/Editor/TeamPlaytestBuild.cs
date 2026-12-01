@@ -35,7 +35,7 @@ public static class TeamPlaytestBuild
     }
     public static void Run()
     {
-        string folder=Path.GetFullPath("Builds/StoryTell-Prueba-2026-11-23-r3");
+        string folder=Path.GetFullPath("Builds/StoryTell-Windows-2026-11-30-r4");
         if(Directory.Exists(folder))throw new InvalidOperationException("The output already exists; preserve the previous build.");
         string[] scenes={"Assets/Scenes/MainMenu.unity","Assets/Scenes/GameSelect.unity","Assets/Scenes/Level1.unity"};
         foreach(var path in scenes)
@@ -48,7 +48,8 @@ public static class TeamPlaytestBuild
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=scenes,locationPathName=Path.Combine(folder,"StoryTell.exe"),target=BuildTarget.StandaloneWindows64,options=BuildOptions.None});
         var summary=report.summary;var text=new StringBuilder();text.AppendLine("Result: "+summary.result).AppendLine("Errors: "+summary.totalErrors).AppendLine("Warnings: "+summary.totalWarnings).AppendLine("Size: "+summary.totalSize).AppendLine("Duration: "+summary.totalTime).AppendLine("Output: "+summary.outputPath).AppendLine("Unity: "+Application.unityVersion).AppendLine("Backend: "+PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone)).AppendLine("Scenes: "+string.Join(", ",scenes));
         foreach(var step in report.steps)foreach(var message in step.messages.Where(m=>m.type==LogType.Error||m.type==LogType.Exception||m.type==LogType.Warning))text.AppendLine(message.type+": "+message.content);
-        File.WriteAllText("Library/TeamPlaytest-2026-11-23-build-summary.txt",text.ToString());
+        Directory.CreateDirectory("Library/BuildValidation");
+        File.WriteAllText("Library/BuildValidation/windows-build-r4-summary.txt",text.ToString());
         if(summary.result!=BuildResult.Succeeded||summary.totalErrors>0)throw new InvalidOperationException("Player build failed; see the build summary.");
     }
 }

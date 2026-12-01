@@ -13044,7 +13044,7 @@ MonoBehaviour:
     el guapo.\n\nLo \xFAnico que pedimos todos los d\xEDas es que vuelvas.\n\nTe
     lo manda con cari\xF1o,\nTu mam\xE1"
   inspectionOffset: {x: -0.18, y: 0, z: 0}
-  inspectionEulerAngles: {x: -65, y: 0, z: 0}
+  inspectionEulerAngles: {x: -65, y: 0, z: 180}
   inspectionSize: 0.43
   hideAfterInspection: 1
 --- !u!1001 &263489015
@@ -83829,7 +83829,7 @@ Transform:
   m_GameObject: {fileID: 1010563131}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.98939943, z: -0, w: 0.14521958}
-  m_LocalPosition: {x: -0.009048266, y: 0.41263494, z: -0.009057108}
+  m_LocalPosition: {x: -0.009045243, y: 0.41263497, z: -0.009074505}
   m_LocalScale: {x: 3.104758, y: 3.104758, z: 3.104758}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -150593,27 +150593,27 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 5396277b214000d499effdacb801af1e, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.3220863
+      value: 0.22298281
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5396277b214000d499effdacb801af1e, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.3220863
+      value: 0.22298281
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5396277b214000d499effdacb801af1e, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.3220863
+      value: 0.22298281
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5396277b214000d499effdacb801af1e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.00291717
+      value: 0.002023458
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5396277b214000d499effdacb801af1e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.0172005
+      value: 1.0297928
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5396277b214000d499effdacb801af1e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.0029143225
+      value: -0.0020169336
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 5396277b214000d499effdacb801af1e, type: 3}
       propertyPath: m_LocalRotation.w

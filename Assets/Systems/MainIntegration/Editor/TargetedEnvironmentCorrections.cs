@@ -47,6 +47,22 @@ public static class TargetedEnvironmentCorrections
             "TerrainData, missions, combat, NPCs, navigation and animations were not modified.\n");
     }
 
+    [MenuItem("StoryTell/Polish/Improve coast graphics only")]
+    public static void ImproveCoastGraphicsOnly()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new InvalidOperationException("Exit Play Mode before improving the coast.");
+
+        Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        CorrectCoast(scene);
+        AssetDatabase.SaveAssets();
+        Directory.CreateDirectory("Library/TargetedEnvironmentCorrections");
+        File.WriteAllText(
+            "Library/TargetedEnvironmentCorrections/coast-graphics-report.txt",
+            "Matched the existing coast material and boundary normals to the Terrain.\n" +
+            "TerrainData, scene geometry, missions, combat, NPCs and navigation were not modified.\n");
+    }
+
     private static void CorrectKitchen(Scene scene)
     {
         MeshRenderer table = All<MeshRenderer>(scene).Single(renderer => renderer.name == "Mesa de cocina");
@@ -95,6 +111,7 @@ public static class TargetedEnvironmentCorrections
         int perimeter = 4 * samples;
         var vertices = new List<Vector3>(bands.Length * perimeter);
         var uv = new List<Vector2>(vertices.Capacity);
+        var terrainNormals = new List<Vector3>(vertices.Capacity);
         var triangles = new List<int>((bands.Length - 1) * perimeter * 6);
 
         float Tile(float value) => Mathf.Abs(value) < .001f ? 1 : value;
@@ -121,6 +138,9 @@ public static class TargetedEnvironmentCorrections
                     float edgeHeight = terrainData.GetInterpolatedHeight(
                         Mathf.Clamp01(edgePoint.x / size.x),
                         Mathf.Clamp01(edgePoint.z / size.z)) + origin.y;
+                    Vector3 terrainNormal = terrainData.GetInterpolatedNormal(
+                        Mathf.Clamp01(edgePoint.x / size.x),
+                        Mathf.Clamp01(edgePoint.z / size.z));
                     float coastlineOffset = (Mathf.PerlinNoise(world.x * .005f, world.z * .005f) - .5f) * 30;
                     float descent = distance <= 0 ? 0 : Mathf.SmoothStep(0, 1, Mathf.Clamp01((distance - 6 - coastlineOffset) / 120));
                     float broadVariation = (Mathf.PerlinNoise(world.x * .0028f, world.z * .0028f) - .5f) * 4;
@@ -129,6 +149,8 @@ public static class TargetedEnvironmentCorrections
                     world.y = Mathf.Lerp(edgeHeight, -1.25f + broadVariation, descent) + fineVariation * variationWeight;
                     vertices.Add(skirt.transform.InverseTransformPoint(world));
                     uv.Add(WorldUv(world));
+                    terrainNormals.Add(skirt.transform.InverseTransformDirection(
+                        terrain.transform.TransformDirection(terrainNormal)).normalized);
                 }
             }
         }
@@ -156,21 +178,32 @@ public static class TargetedEnvironmentCorrections
         mesh.SetUVs(0, uv);
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateNormals();
+        Vector3[] blendedNormals = mesh.normals;
+        // Preserve the Terrain's exact shading at the join, then transition gradually
+        // to the generated coast normals over the first two exterior bands.
+        float[] coastBlend = { 0f, .25f, .65f };
+        for (int row = 0; row < coastBlend.Length; row++)
+        for (int index = 0; index < perimeter; index++)
+        {
+            int vertex = row * perimeter + index;
+            blendedNormals[vertex] = Vector3.Slerp(
+                terrainNormals[vertex], blendedNormals[vertex], coastBlend[row]).normalized;
+        }
+        mesh.SetNormals(blendedNormals);
         mesh.RecalculateBounds();
         EditorUtility.SetDirty(mesh);
         skirt.sharedMesh = mesh;
 
         Material material = AssetDatabase.LoadAssetAtPath<Material>(CoastMaterialPath);
-        Shader shader = Shader.Find("StoryTell/CoastalGround");
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         if (!material || !shader) throw new InvalidOperationException("The coastal material or shader could not be loaded.");
-        Undo.RecordObject(material, "Blend the exterior coast with the cold terrain palette");
+        Undo.RecordObject(material, "Match the exterior coast to the Terrain material");
         material.shader = shader;
         material.SetTexture("_BaseMap", layer.diffuseTexture);
         material.SetColor("_BaseColor", Color.white);
-        material.SetColor("_PeatColor", new Color(.39f, .36f, .29f, 1));
-        material.SetColor("_HorizonColor", new Color(.48f, .54f, .57f, 1));
-        material.SetFloat("_VariationStrength", .12f);
-        material.SetFloat("_FogDensity", .0048f);
+        material.SetFloat("_Smoothness", layer.smoothness);
+        material.SetFloat("_Metallic", layer.metallic);
+        material.enableInstancing = true;
         EditorUtility.SetDirty(material);
 
         MeshRenderer renderer = skirt.GetComponent<MeshRenderer>();

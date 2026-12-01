@@ -9,6 +9,7 @@ namespace StoryTell.MainIntegration
   [SerializeField]private SkinnedMeshRenderer soleMesh;
   [SerializeField]private Terrain ground;
   [SerializeField,Min(0)]private float clearance=.015f;
+  private const float VisibleClearance=.035f;
   private Animator animator;
   private Transform left,right;
   private float leftBottom,rightBottom,settle;
@@ -18,6 +19,7 @@ namespace StoryTell.MainIntegration
   public bool Calibrated=>calibrated;
   public float LeftSoleOffset=>leftBottom;
   public float RightSoleOffset=>rightBottom;
+  private float EffectiveClearance=>Mathf.Max(clearance,VisibleClearance);
   private void Awake(){animator=GetComponent<Animator>();}
   private float Height(Vector3 p)=>ground?ground.SampleHeight(p)+ground.transform.position.y:actor.position.y;
   private void LateUpdate()
@@ -40,7 +42,7 @@ namespace StoryTell.MainIntegration
     float dl=(new Vector2(p.x-left.position.x,p.z-left.position.z)).sqrMagnitude;
     float dr=(new Vector2(p.x-right.position.x,p.z-right.position.z)).sqrMagnitude;
     if(dl<dr)minLeft=Mathf.Min(minLeft,p.y);else minRight=Mathf.Min(minRight,p.y);
-    correction=Mathf.Max(correction,Height(p)+clearance-p.y);
+    correction=Mathf.Max(correction,Height(p)+EffectiveClearance-p.y);
    }
    Destroy(mesh);
    if((float.IsInfinity(minLeft)&&float.IsInfinity(minRight))||Mathf.Abs(correction)>1)return;
@@ -57,7 +59,7 @@ namespace StoryTell.MainIntegration
   }
   private void Place(AvatarIKGoal goal,Transform foot,float bottom)
   {
-   Vector3 p=foot.position;p.y=Height(p)+bottom+clearance;
+   Vector3 p=foot.position;p.y=Height(p)+bottom+EffectiveClearance;
    Vector3 local=ground.transform.InverseTransformPoint(p);Vector3 n=ground.terrainData.GetInterpolatedNormal(local.x/ground.terrainData.size.x,local.z/ground.terrainData.size.z);
    animator.SetIKPositionWeight(goal,1);animator.SetIKRotationWeight(goal,.35f);animator.SetIKPosition(goal,p);animator.SetIKRotation(goal,Quaternion.FromToRotation(Vector3.up,n)*foot.rotation);
   }
